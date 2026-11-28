@@ -32,31 +32,7 @@ on:
 permissions: write-all
 
 jobs:
-  verify:
-    name: Unit Tests
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
-          flutter-version-file: pubspec.yaml
-          cache: true
-
-      - name: Apply Patch
-        shell: pwsh
-        run: lib/scripts/patch.ps1 Linux
-
-      - name: Run Enhance Rule Tests
-        run: flutter test --no-pub test/utils/enhance_rule_manager_test.dart
-
   win_x64:
-    needs: verify
     if: ${{ github.event_name == 'push' || github.event.inputs.build_win_x64 == true || github.event.inputs.build_win_x64 == 'true' }}
     uses: ./.github/workflows/win_x64.yml
     permissions: write-all
@@ -64,7 +40,6 @@ jobs:
       tag: ""
 
   linux_x64:
-    needs: verify
     if: ${{ github.event_name == 'push' || github.event.inputs.build_linux_x64 == true || github.event.inputs.build_linux_x64 == 'true' }}
     name: Release Linux x64 AppImage
     runs-on: ubuntu-latest
@@ -78,7 +53,7 @@ jobs:
         shell: bash
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev webkit2gtk-4.1 libasound2-dev libmpv-dev elfutils
+          sudo apt-get install -y libgtk-3-dev libx11-dev libxi-dev webkit2gtk-4.1 libasound2-dev libmpv-dev elfutils
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -94,6 +69,9 @@ jobs:
       - name: Apply Patch
         shell: pwsh
         run: lib/scripts/patch.ps1 Linux
+
+      - name: Run Enhance Rule Tests
+        run: flutter test --no-pub test/utils/enhance_rule_manager_test.dart
 
       - name: Build Linux
         run: flutter build linux --release --dart-define-from-file=pili_release.json --no-pub
@@ -136,7 +114,6 @@ jobs:
           path: PiliPlus_linux_*.AppImage
 
   android:
-    needs: verify
     if: ${{ github.event_name == 'push' || github.event.inputs.build_android == true || github.event.inputs.build_android == 'true' }}
     name: Release Android arm64-v8a
     runs-on: ubuntu-latest
