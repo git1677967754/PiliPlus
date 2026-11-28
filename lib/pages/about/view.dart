@@ -115,7 +115,7 @@ class _AboutPageState extends State<AboutPage> {
           ),
           ListTile(
             title: Text(
-              Constants.appName,
+              '${Constants.appName} (修改版)',
               textAlign: TextAlign.center,
               style: theme.textTheme.titleMedium!.copyWith(height: 2),
             ),
@@ -123,10 +123,11 @@ class _AboutPageState extends State<AboutPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  '使用Flutter开发的B站第三方客户端',
+                  '自用画质增强修改版（非原版官方构建）',
                   style: TextStyle(color: outline),
-                  semanticsLabel: '与你一起，发现不一样的世界',
+                  semanticsLabel: '自用画质增强修改版，非原版官方构建',
                 ),
+                const SizedBox(width: 4),
                 const Icon(
                   Icons.accessibility_new,
                   semanticLabel: "无障碍适配",

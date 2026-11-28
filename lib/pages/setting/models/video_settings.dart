@@ -184,12 +184,19 @@ List<SettingsModel> get videoSettings => [
     getSubtitle: () => '当前：${Pref.videoSync}（此项即mpv的--video-sync）',
     onTap: _showVideoSyncDialog,
   ),
-  CustomModel(
-    title: '原生平滑插帧',
-    subtitle:
-        'interpolation tscale oversample linear catmull_rom mitchell 分区策略与目标帧率',
-    builder: (_) => buildFrameInterpolationSettingsCard(),
-  ),
+  if (!Platform.isAndroid)
+    CustomModel(
+      title: '原生平滑插帧',
+      subtitle:
+          'interpolation tscale oversample linear catmull_rom mitchell 分区策略与目标帧率',
+      builder: (_) => buildFrameInterpolationSettingsCard(),
+    )
+  else
+    const NormalModel(
+      title: '原生平滑插帧（仅桌面端）',
+      leading: Icon(Icons.slow_motion_video_outlined),
+      subtitle: 'Android SurfaceTexture 无硬件垂直同步，开启会导致严重音画不同步；请使用超分辨率',
+    ),
   NormalModel(
     title: '硬解模式',
     leading: const Icon(Icons.memory_outlined),

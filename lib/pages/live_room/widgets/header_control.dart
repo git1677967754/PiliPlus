@@ -290,23 +290,24 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                       plPlayerController,
                     ),
                   ),
-                  PopupMenuItem(
-                    height: 35,
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        const Icon(Icons.slow_motion_video_outlined, size: 17),
-                        Text(
-                          '平滑插帧: ${plPlayerController.interpolationType.value.label}',
-                          style: const TextStyle(fontSize: 14),
-                        ),
-                      ],
+                  if (!Platform.isAndroid)
+                    PopupMenuItem(
+                      height: 35,
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          const Icon(Icons.slow_motion_video_outlined, size: 17),
+                          Text(
+                            '平滑插帧: ${plPlayerController.interpolationType.value.label}',
+                            style: const TextStyle(fontSize: 14),
+                          ),
+                        ],
+                      ),
+                      onTap: () => showInterpolationPickerDialog(
+                        context,
+                        plPlayerController,
+                      ),
                     ),
-                    onTap: () => showInterpolationPickerDialog(
-                      context,
-                      plPlayerController,
-                    ),
-                  ),
                   if (PlatformUtils.isMobile)
                     PopupMenuItem(
                       height: 35,

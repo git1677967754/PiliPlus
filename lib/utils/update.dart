@@ -66,7 +66,7 @@ abstract final class Update {
                       Text('${data['body']}'),
                       TextButton(
                         onPressed: () => PageUtils.launchURL(
-                          '${Constants.sourceCodeUrl}/commits/main',
+                          '${Constants.sourceCodeUrl}/commits/implement_frame_interpolation',
                         ),
                         child: Text(
                           "点此查看完整更新(即commit)内容",
@@ -100,9 +100,7 @@ abstract final class Update {
                   downloadBtn('zip', ext: 'zip'),
                   downloadBtn('exe', ext: 'exe'),
                 ] else if (Platform.isLinux) ...[
-                  downloadBtn('rpm', ext: 'rpm'),
-                  downloadBtn('deb', ext: 'deb'),
-                  downloadBtn('targz', ext: 'tar.gz'),
+                  downloadBtn('AppImage', ext: 'AppImage'),
                 ] else
                   downloadBtn('Github'),
               ],

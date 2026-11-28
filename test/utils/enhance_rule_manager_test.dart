@@ -209,5 +209,13 @@ void main() {
     expect(PlayerEnhanceMixin.formatTargetFps(120.0), '120');
     expect(PlayerEnhanceMixin.formatTargetFps(59.94), '59.94');
     expect(PlayerEnhanceMixin.formatTargetFps(0.0), '0');
+    expect(
+      PlayerEnhanceMixin.supportsFrameInterpolation(isAndroidOverride: false),
+      isTrue,
+    );
+    expect(
+      PlayerEnhanceMixin.supportsFrameInterpolation(isAndroidOverride: true),
+      isFalse,
+    );
   });
 }

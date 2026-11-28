@@ -2,6 +2,8 @@ import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/frame_interpolation_type.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
+import 'package:PiliPlus/plugin/pl_player/utils/player_enhance_mixin.dart';
+import 'package:flutter_smart_dialog/flutter_smart_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 const int kEnhanceAutoValue = -1;
@@ -38,6 +40,10 @@ Future<void> showInterpolationPickerDialog(
   BuildContext context,
   PlPlayerController controller,
 ) async {
+  if (!PlayerEnhanceMixin.supportsFrameInterpolation()) {
+    SmartDialog.showToast('Android 端暂不支持原生平滑插帧');
+    return;
+  }
   final manual = controller.manualInterpolation.value;
   final autoVal = controller.autoResolvedInterpolation.value;
   final category = controller.enhanceCategoryLabel.value;

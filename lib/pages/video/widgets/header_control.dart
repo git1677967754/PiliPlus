@@ -491,32 +491,35 @@ class HeaderControlState extends State<HeaderControl>
                     );
                   },
                 ),
-                Obx(
-                  () {
-                    final interp = plPlayerController.interpolationType.value;
-                    final manual = plPlayerController.manualInterpolation.value;
-                    final cat = plPlayerController.enhanceCategoryLabel.value;
-                    return ListTile(
-                      dense: true,
-                      leading: const Icon(
-                        Icons.slow_motion_video_outlined,
-                        size: 20,
-                      ),
-                      title: const Text('平滑插帧', style: titleStyle),
-                      subtitle: Text(
-                        '${manual == null ? "自动($cat)" : "手动"} · ${interp.label}',
-                        style: subTitleStyle,
-                      ),
-                      onTap: () {
-                        Get.back();
-                        showInterpolationPickerDialog(
-                          context,
-                          plPlayerController,
-                        );
-                      },
-                    );
-                  },
-                ),
+                if (!Platform.isAndroid)
+                  Obx(
+                    () {
+                      final interp =
+                          plPlayerController.interpolationType.value;
+                      final manual =
+                          plPlayerController.manualInterpolation.value;
+                      final cat = plPlayerController.enhanceCategoryLabel.value;
+                      return ListTile(
+                        dense: true,
+                        leading: const Icon(
+                          Icons.slow_motion_video_outlined,
+                          size: 20,
+                        ),
+                        title: const Text('平滑插帧', style: titleStyle),
+                        subtitle: Text(
+                          '${manual == null ? "自动($cat)" : "手动"} · ${interp.label}',
+                          style: subTitleStyle,
+                        ),
+                        onTap: () {
+                          Get.back();
+                          showInterpolationPickerDialog(
+                            context,
+                            plPlayerController,
+                          );
+                        },
+                      );
+                    },
+                  ),
                 if (PlatformUtils.isMobile)
                   if (plPlayerController.videoPlayerController
                       case final player?)

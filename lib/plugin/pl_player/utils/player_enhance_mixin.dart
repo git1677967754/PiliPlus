@@ -139,7 +139,7 @@ mixin PlayerEnhanceMixin {
   }
 
   Future<void> setInterpolation(FrameInterpolationType? type) async {
-    manualInterpolation.value = type;
+    manualInterpolation.value = supportsFrameInterpolation() ? type : null;
     await applyEnhanceConfig(forceInterpolation: true);
   }
 
@@ -151,6 +151,7 @@ mixin PlayerEnhanceMixin {
   }) async {
     await EnhanceRuleManager.instance.ensureLoaded();
 
+    final interpSupported = supportsFrameInterpolation();
     final resolved = EnhanceRuleManager.instance.resolve(
       media: EnhanceMediaMetadata(
         isLive: isLive,
@@ -163,7 +164,8 @@ mixin PlayerEnhanceMixin {
         liveAreaId: _enhanceLiveAreaId,
       ),
       enableSuperResolution: Pref.enableSuperResolution,
-      enableFrameInterpolation: Pref.enableFrameInterpolation,
+      enableFrameInterpolation:
+          interpSupported && Pref.enableFrameInterpolation,
       superResolutionZoneMap: Pref.superResolutionZoneMap,
       frameInterpolationZoneMap: Pref.frameInterpolationZoneMap,
       superResolutionFallback: Pref.superResolutionFallback,
@@ -172,10 +174,14 @@ mixin PlayerEnhanceMixin {
 
     enhanceCategoryLabel.value = resolved.categoryLabel;
     autoResolvedSuperResolution.value = resolved.superResolution;
-    autoResolvedInterpolation.value = resolved.interpolation;
+    autoResolvedInterpolation.value = interpSupported
+        ? resolved.interpolation
+        : FrameInterpolationType.disable;
 
     final effectiveSr = manualSuperResolution.value ?? resolved.superResolution;
-    final effectiveInterp = manualInterpolation.value ?? resolved.interpolation;
+    final effectiveInterp = interpSupported
+        ? (manualInterpolation.value ?? resolved.interpolation)
+        : FrameInterpolationType.disable;
 
     superResolutionType.value = effectiveSr;
     interpolationType.value = effectiveInterp;
@@ -262,6 +268,12 @@ mixin PlayerEnhanceMixin {
     }
   }
 
+  /// Android (`SurfaceTexture` + `mpv` `context_android.c`) 无硬件 VSync 阻塞与
+  /// 呈现时序反馈，`eglSwapBuffers` 可无节流突破千帧，导致 `display-resample`
+  /// 出现严重递增音画不同步，因此安卓端禁用原生插帧（仅保留超分辨率）。
+  static bool supportsFrameInterpolation({bool? isAndroidOverride}) =>
+      !(isAndroidOverride ?? Platform.isAndroid);
+
   /// Linux GTK Flutter (`FlTextureGL`) 合成交换率上限为 60Hz。
   /// 若 mpv `display-fps-override` 高于此值会导致插帧与消费节奏失配而大量丢帧抖动。
   static const double linuxCompositorMaxFps = 60.0;
@@ -308,8 +320,11 @@ mixin PlayerEnhanceMixin {
     required FrameInterpolationType type,
     required String targetFpsOverride,
     required String fallbackVideoSync,
+    bool? isAndroidOverride,
   }) {
-    if (type != FrameInterpolationType.disable && type.tscale != null) {
+    if (supportsFrameInterpolation(isAndroidOverride: isAndroidOverride) &&
+        type != FrameInterpolationType.disable &&
+        type.tscale != null) {
       pp
         ..setProperty('video-sync', 'display-resample')
         ..setProperty('tscale', type.tscale!)
