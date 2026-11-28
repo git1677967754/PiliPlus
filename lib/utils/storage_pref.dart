@@ -22,6 +22,7 @@ import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/theme/theme_type.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models/common/video/cdn_type.dart';
+import 'package:PiliPlus/models/common/video/frame_interpolation_type.dart';
 import 'package:PiliPlus/models/common/video/subtitle_pref_type.dart';
 import 'package:PiliPlus/models/common/video/video_decode_type.dart';
 import 'package:PiliPlus/models/user/danmaku_rule.dart';
@@ -1126,4 +1127,65 @@ abstract final class Pref {
 
   static bool get autoWearMedal =>
       _setting.get(SettingBoxKey.autoWearMedal, defaultValue: false);
+
+  static bool get enableSuperResolution {
+    final explicit = _setting.get(SettingBoxKey.enableSuperResolution);
+    if (explicit is bool) {
+      return explicit;
+    }
+    return superResolutionType != .disable;
+  }
+
+  static SuperResolutionType get superResolutionFallback =>
+      SuperResolutionType.tryFromName(
+        _setting.get(SettingBoxKey.superResolutionFallback) as String?,
+      ) ??
+      SuperResolutionType.disable;
+
+  static Map<String, SuperResolutionType> get superResolutionZoneMap =>
+      _readEnumMap(
+        SettingBoxKey.superResolutionZoneMap,
+        SuperResolutionType.tryFromName,
+      );
+
+  static bool get enableFrameInterpolation => _setting.get(
+    SettingBoxKey.enableFrameInterpolation,
+    defaultValue: false,
+  );
+
+  static FrameInterpolationType get frameInterpolationFallback =>
+      FrameInterpolationType.tryFromName(
+        _setting.get(SettingBoxKey.frameInterpolationFallback) as String?,
+      ) ??
+      FrameInterpolationType.oversample;
+
+  static Map<String, FrameInterpolationType> get frameInterpolationZoneMap =>
+      _readEnumMap(
+        SettingBoxKey.frameInterpolationZoneMap,
+        FrameInterpolationType.tryFromName,
+      );
+
+  /// 0 表示自动跟随系统当前显示器刷新率；大于 0 表示用户手动指定的目标帧率。
+  static double get interpolationTargetFps =>
+      (_setting.get(SettingBoxKey.interpolationTargetFps) as num?)
+          ?.toDouble() ??
+      0.0;
+
+  static Map<String, T> _readEnumMap<T>(
+    String key,
+    T? Function(String?) parser,
+  ) {
+    final raw = _setting.get(key);
+    if (raw is! Map) return const {};
+    final result = <String, T>{};
+    raw.forEach((k, v) {
+      if (k is String && v is String) {
+        final parsed = parser(v);
+        if (parsed != null) {
+          result[k] = parsed;
+        }
+      }
+    });
+    return result;
+  }
 }

@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "categories": [
+    {
+      "id": "bangumi",
+      "label": "番剧 / 国创",
+      "defaultSuperResolution": "efficiency",
+      "defaultInterpolation": "oversample",
+      "match": {
+        "isLive": false,
+        "pgcTypes": [1, 4]
+      }
+    },
+    {
+      "id": "anime_ugc",
+      "label": "动画 / 鬼畜",
+      "defaultSuperResolution": "efficiency",
+      "defaultInterpolation": "oversample",
+      "match": {
+        "isLive": false,
+        "tids": [
+          1, 24, 25, 27, 47, 86, 210, 253, 257,
+          13, 32, 33, 51, 152,
+          167, 153, 168, 169, 170, 195,
+          119, 22, 26, 126, 127, 216
+        ],
+        "tnameKeywords": [
+          "动画", "MAD", "AMV", "MMD", "番剧", "国创", "鬼畜", "二次元", "手书", "动漫"
+        ]
+      }
+    },
+    {
+      "id": "cinema",
+      "label": "影视 / 纪录片",
+      "defaultSuperResolution": "fsrcnnx",
+      "defaultInterpolation": "mitchell",
+      "match": {
+        "isLive": false,
+        "pgcTypes": [2, 3, 5, 7],
+        "tids": [
+          181, 182, 183, 184, 85, 256, 258,
+          177, 37, 178, 179, 180,
+          23, 145, 146, 147, 83,
+          11, 15, 34, 185, 187
+        ],
+        "tnameKeywords": [
+          "影视", "电影", "纪录片", "记录", "电视剧", "综艺", "预告", "影评"
+        ]
+      }
+    },
+    {
+      "id": "game",
+      "label": "游戏",
+      "defaultSuperResolution": "cas",
+      "defaultInterpolation": "oversample",
+      "match": {
+        "isLive": false,
+        "tids": [4, 17, 171, 172, 65, 173, 121, 136, 19],
+        "tnameKeywords": [
+          "游戏", "电竞", "单机", "手游", "网游", "音游", "桌游"
+        ]
+      }
+    },
+    {
+      "id": "knowledge",
+      "label": "知识 / 科技 / 课程",
+      "defaultSuperResolution": "cas",
+      "defaultInterpolation": "oversample",
+      "match": {
+        "isLive": false,
+        "pgcTypes": [-1],
+        "tids": [
+          36, 201, 124, 207, 208, 209, 228, 122,
+          188, 95, 230, 231, 232, 233, 212, 213, 214, 215
+        ],
+        "tnameKeywords": [
+          "知识", "科技", "数码", "软件", "编程", "科普", "社科", "课程", "公开课", "财经", "教程"
+        ]
+      }
+    },
+    {
+      "id": "life_ent",
+      "label": "生活 / 音乐 / 娱乐等",
+      "defaultSuperResolution": "cas",
+      "defaultInterpolation": "mitchell",
+      "match": {
+        "isLive": false,
+        "tids": [
+          160, 138, 250, 251, 239, 161, 162, 21,
+          3, 28, 31, 30, 194, 59, 193, 29, 130,
+          129, 20, 154, 156, 198, 199, 200,
+          5, 71, 241, 242, 137,
+          217, 218, 219, 220, 221, 222,
+          76, 211, 223, 245, 246, 247, 248,
+          234, 235, 249, 236, 237, 238,
+          155, 157, 252, 158, 159,
+          202, 203, 204, 205, 206
+        ],
+        "tnameKeywords": [
+          "生活", "日常", "vlog", "美食", "动物", "萌宠", "音乐", "演奏", "翻唱",
+          "舞蹈", "娱乐", "时尚", "汽车", "运动", "资讯", "搞笑", "手工"
+        ]
+      }
+    },
+    {
+      "id": "live_vtuber",
+      "label": "直播 · 虚拟主播",
+      "defaultSuperResolution": "disable",
+      "defaultInterpolation": "disable",
+      "match": {
+        "isLive": true,
+        "liveParentAreaIds": [9]
+      }
+    },
+    {
+      "id": "live_other",
+      "label": "直播 · 游戏 / 娱乐及其他",
+      "defaultSuperResolution": "disable",
+      "defaultInterpolation": "disable",
+      "match": {
+        "isLive": true,
+        "liveParentAreaIds": [1, 2, 3, 5, 6, 10, 11, 13]
+      }
+    }
+  ]
+}

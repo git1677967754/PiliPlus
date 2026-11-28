@@ -126,12 +126,16 @@ class LiveRoomController extends GetxController
     if (videoUrl == null) {
       return null;
     }
+    final roomInfo = roomInfoH5.rawValue?.roomInfo;
     return plPlayerController.setDataSource(
       NetworkSource(videoSource: videoUrl!, audioSource: null),
       isLive: true,
       autoplay: autoplay,
       isVertical: isPortrait.value,
       autoFullScreenFlag: autoFullScreenFlag,
+      roomId: roomId,
+      liveParentAreaId: roomInfo?.parentAreaId,
+      liveAreaId: roomInfo?.areaId,
     );
   }
 
@@ -250,6 +254,10 @@ class LiveRoomController extends GetxController
       roomInfoH5.value = response;
       title.value = response.roomInfo?.title ?? '';
       watchedShow.value = response.watchedShow?.textLarge;
+      plPlayerController.updateEnhanceMetadata(
+        liveParentAreaId: response.roomInfo?.parentAreaId,
+        liveAreaId: response.roomInfo?.areaId,
+      );
       videoPlayerServiceHandler?.onVideoDetailChange(response, roomId, heroTag);
     } else {
       res.toast();

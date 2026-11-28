@@ -28,6 +28,10 @@ class VideoDetailData {
   VideoStat? stat;
   ArgueInfo? argueInfo;
   int? cid;
+  int? tid;
+  String? tname;
+  int? tidV2;
+  String? tnameV2;
   Dimension? dimension;
   int? seasonId;
   bool? isUpowerExclusive;
@@ -79,6 +83,10 @@ class VideoDetailData {
     this.stat,
     this.argueInfo,
     this.cid,
+    this.tid,
+    this.tname,
+    this.tidV2,
+    this.tnameV2,
     this.dimension,
     this.seasonId,
     this.isUpowerExclusive,
@@ -116,6 +124,10 @@ class VideoDetailData {
             ? null
             : ArgueInfo.fromJson(json['argue_info'] as Map<String, dynamic>),
         cid: json['cid'] as int?,
+        tid: json['tid'] as int?,
+        tname: json['tname'] as String?,
+        tidV2: json['tid_v2'] as int?,
+        tnameV2: json['tname_v2'] as String?,
         dimension: json['dimension'] == null
             ? null
             : Dimension.fromJson(json['dimension'] as Map<String, dynamic>),

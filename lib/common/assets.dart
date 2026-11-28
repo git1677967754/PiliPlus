@@ -35,6 +35,8 @@ abstract final class Assets {
   static const rightDisable = 'assets/images/paycoins/ic_right_disable.png';
   static const panelClose = 'assets/images/paycoins/ic_panel_close.png';
 
+  static const String enhanceRulesConfig = 'assets/config/enhance_rules.json';
+
   static const List<String> mpvAnime4KShaders = [
     'Anime4K_Clamp_Highlights.glsl',
     'Anime4K_Restore_CNN_VL.glsl',
@@ -53,4 +55,19 @@ abstract final class Assets {
     'Anime4K_AutoDownscalePre_x4.glsl',
     'Anime4K_Upscale_CNN_x2_S.glsl',
   ];
+
+  static const List<String> mpvFsrcnnxShaders = [
+    'FSRCNNX_x2_8-0-4-1.glsl',
+  ];
+
+  static const List<String> mpvCasShaders = [
+    'CAS-scaled.glsl',
+  ];
+
+  static Iterable<String> get allMpvShaders => {
+    ...mpvAnime4KShaders,
+    ...mpvAnime4KShadersLite,
+    ...mpvFsrcnnxShaders,
+    ...mpvCasShaders,
+  };
 }

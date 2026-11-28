@@ -11,7 +11,6 @@ import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/video.dart';
 import 'package:PiliPlus/models/common/account_type.dart';
 import 'package:PiliPlus/models/common/audio_normalization.dart';
-import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/video_type.dart';
 import 'package:PiliPlus/models/user/danmaku_rule.dart';
 import 'package:PiliPlus/models/video/play/url.dart';
@@ -29,6 +28,7 @@ import 'package:PiliPlus/plugin/pl_player/models/play_status.dart';
 import 'package:PiliPlus/plugin/pl_player/models/video_fit_type.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/danmaku_options.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/fullscreen.dart';
+import 'package:PiliPlus/plugin/pl_player/utils/player_enhance_mixin.dart';
 import 'package:PiliPlus/services/service_locator.dart';
 import 'package:PiliPlus/utils/accounts.dart';
 import 'package:PiliPlus/utils/android/android_helper.dart';
@@ -73,7 +73,8 @@ import 'package:window_manager/window_manager.dart';
 typedef PlayCallback = Future<void>? Function();
 typedef PlayOwner = ({String tag, Type? type});
 
-class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
+class PlPlayerController
+    with BlockConfigMixin, AudioNormalizationMixin, PlayerEnhanceMixin {
   Player? _videoPlayerController;
   VideoController? _videoController;
 
@@ -128,6 +129,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   final RxBool controlsLock = false.obs;
 
   final RxBool isFullScreen = false.obs;
+  @override
   bool isLive = false;
 
   bool _isVertical = false;
@@ -170,6 +172,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   double get longPressSpeed => _longPressSpeed.value;
 
   /// [videoPlayerController] instance of Player
+  @override
   Player? get videoPlayerController => _videoPlayerController;
 
   /// [videoController] instance of Player
@@ -723,6 +726,13 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     Volume? volume,
     bool autoFullScreenFlag = false,
     int? rotate,
+    int? tid,
+    String? tname,
+    int? tidV2,
+    String? tnameV2,
+    int? liveParentAreaId,
+    int? liveAreaId,
+    int? roomId,
   }) async {
     try {
       _processing = true;
@@ -742,6 +752,17 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
       _epid = epid;
       _seasonId = seasonId;
       _pgcType = pgcType;
+      prepareEnhanceForMedia(
+        mediaKey: isLive
+            ? 'live:${roomId ?? dataSource.videoSource}'
+            : 'vod:${bvid ?? aid ?? cid ?? dataSource.videoSource}',
+        tid: tid,
+        tname: tname,
+        tidV2: tidV2,
+        tnameV2: tnameV2,
+        liveParentAreaId: liveParentAreaId,
+        liveAreaId: liveAreaId,
+      );
 
       if (showSeekPreview) {
         _clearPreview();
@@ -789,6 +810,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
   }
 
   String? shadersDirPath;
+  @override
   Future<String> get copyShadersToExternalDirectory async {
     if (shadersDirPath != null) {
       return shadersDirPath!;
@@ -796,49 +818,15 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
 
     return shadersDirPath = await AssetUtils.getOrCopy(
       'assets/shaders',
-      Assets.mpvAnime4KShaders.followedBy(Assets.mpvAnime4KShadersLite),
+      Assets.allMpvShaders,
       path.join(appSupportDirPath, 'anime_shaders'),
     );
   }
 
-  late final isAnim = _pgcType == 1 || _pgcType == 4;
-  late final Rx<SuperResolutionType> superResolutionType =
-      (isAnim ? Pref.superResolutionType : SuperResolutionType.disable).obs;
-  Future<void> setShader([SuperResolutionType? type, NativePlayer? pp]) async {
-    if (type == null) {
-      type = superResolutionType.value;
-    } else {
-      superResolutionType.value = type;
-      if (isAnim && !tempPlayerConf) {
-        setting.put(SettingBoxKey.superResolutionType, type.index);
-      }
-    }
-    pp ??= _videoPlayerController!;
-    switch (type) {
-      case SuperResolutionType.disable:
-        return pp.command(const ['change-list', 'glsl-shaders', 'clr', '']);
-      case SuperResolutionType.efficiency:
-        return pp.command([
-          'change-list',
-          'glsl-shaders',
-          'set',
-          PathUtils.buildShadersAbsolutePath(
-            await copyShadersToExternalDirectory,
-            Assets.mpvAnime4KShadersLite,
-          ),
-        ]);
-      case SuperResolutionType.quality:
-        return pp.command([
-          'change-list',
-          'glsl-shaders',
-          'set',
-          PathUtils.buildShadersAbsolutePath(
-            await copyShadersToExternalDirectory,
-            Assets.mpvAnime4KShaders,
-          ),
-        ]);
-    }
-  }
+  @override
+  int? get enhancePgcType => _pgcType;
+
+  bool get isAnim => _pgcType == 1 || _pgcType == 4;
 
   Future<Player> _initPlayer() async {
     assert(_videoPlayerController == null);
@@ -913,9 +901,10 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
         return;
       }
       _videoPlayerController = player;
-      if (isAnim && superResolutionType.value != .disable) {
-        await setShader();
-      }
+      resetAppliedEnhanceCache();
+      await applyEnhanceConfig(player: player, force: true);
+    } else {
+      await applyEnhanceConfig(player: player);
     }
 
     final Map<String, String> extras = {
@@ -964,6 +953,7 @@ class PlPlayerController with BlockConfigMixin, AudioNormalizationMixin {
     if (_videoPlayerController case final ctr? when (ctr.current.isNotEmpty)) {
       var media = ctr.current.last;
       if (!isLive) media = media.copyWith(start: ctr.state.position);
+      applyEnhanceConfig(player: ctr, force: true);
       return ctr.open(media, play: true);
     }
     return null;

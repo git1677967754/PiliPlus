@@ -761,6 +761,9 @@ class VideoDetailController extends GetxController
     Duration? seek = defaultST ?? playedTime;
     if (seek == .zero) seek = null;
     seek ??= getFirstSegment();
+    final detail = isUgc && !isFileSource
+        ? ugcIntroCtr.videoDetail.rawValue
+        : null;
     await plPlayerController.setDataSource(
       isFileSource
           ? FileSource(
@@ -786,6 +789,10 @@ class VideoDetailController extends GetxController
       seasonId: isUgc ? null : seasonId,
       pgcType: isUgc ? null : pgcType,
       videoType: videoType,
+      tid: isFileSource ? entry.pageData?.tid : detail?.tid,
+      tname: detail?.tname,
+      tidV2: detail?.tidV2,
+      tnameV2: detail?.tnameV2,
       onInit: () {
         videoState.value = true;
         setSubtitle(vttSubtitlesIndex.value);

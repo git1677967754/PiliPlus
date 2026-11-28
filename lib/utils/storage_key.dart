@@ -258,7 +258,14 @@ abstract final class SettingBoxKey {
       liveCdnUrl = 'liveCdnUrl',
       saveReply = 'saveReply',
       appFont = 'appFont',
-      foldDepth = 'foldDepth';
+      foldDepth = 'foldDepth',
+      enableSuperResolution = 'enableSuperResolution',
+      superResolutionZoneMap = 'superResolutionZoneMap',
+      superResolutionFallback = 'superResolutionFallback',
+      enableFrameInterpolation = 'enableFrameInterpolation',
+      frameInterpolationZoneMap = 'frameInterpolationZoneMap',
+      frameInterpolationFallback = 'frameInterpolationFallback',
+      interpolationTargetFps = 'interpolationTargetFps';
 }
 
 abstract final class LocalCacheKey {

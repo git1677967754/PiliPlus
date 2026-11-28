@@ -14,7 +14,6 @@ import 'package:PiliPlus/http/danmaku_block.dart';
 import 'package:PiliPlus/http/live.dart';
 import 'package:PiliPlus/http/loading_state.dart';
 import 'package:PiliPlus/http/video.dart';
-import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models/common/video/cdn_type.dart';
 import 'package:PiliPlus/models/common/video/video_decode_type.dart';
@@ -36,6 +35,7 @@ import 'package:PiliPlus/pages/video/widgets/header_mixin.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/models/data_source.dart';
 import 'package:PiliPlus/plugin/pl_player/models/play_repeat.dart';
+import 'package:PiliPlus/plugin/pl_player/widgets/enhance_menu_helper.dart';
 import 'package:PiliPlus/services/shutdown_timer_service.dart'
     show shutdownTimerService, ShutdownPanel;
 import 'package:PiliPlus/utils/accounts.dart';
@@ -464,27 +464,58 @@ class HeaderControlState extends State<HeaderControl>
                     title: const Text('重载视频', style: titleStyle),
                   ),
                 ],
-                PopupListTile<SuperResolutionType>(
-                  dense: true,
-                  leading: const Icon(
-                    Icons.stay_current_landscape_outlined,
-                    size: 20,
-                  ),
-                  title: const Text('超分辨率', style: titleStyle),
-                  titleStyle: theme.textTheme.bodyLarge,
-                  value: () {
-                    final value = plPlayerController.superResolutionType.value;
-                    return (value, value.label);
+                Obx(
+                  () {
+                    final sr = plPlayerController.superResolutionType.value;
+                    final manual =
+                        plPlayerController.manualSuperResolution.value;
+                    final cat = plPlayerController.enhanceCategoryLabel.value;
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(
+                        Icons.stay_current_landscape_outlined,
+                        size: 20,
+                      ),
+                      title: const Text('超分辨率', style: titleStyle),
+                      subtitle: Text(
+                        '${manual == null ? "自动($cat)" : "手动"} · ${sr.label}',
+                        style: subTitleStyle,
+                      ),
+                      onTap: () {
+                        Get.back();
+                        showSuperResolutionPickerDialog(
+                          context,
+                          plPlayerController,
+                        );
+                      },
+                    );
                   },
-                  itemBuilder: (_) => enumItemBuilder(
-                    SuperResolutionType.values,
-                  ),
-                  onSelected: (value, setState) {
-                    plPlayerController.setShader(value);
-                    setState();
+                ),
+                Obx(
+                  () {
+                    final interp = plPlayerController.interpolationType.value;
+                    final manual = plPlayerController.manualInterpolation.value;
+                    final cat = plPlayerController.enhanceCategoryLabel.value;
+                    return ListTile(
+                      dense: true,
+                      leading: const Icon(
+                        Icons.slow_motion_video_outlined,
+                        size: 20,
+                      ),
+                      title: const Text('平滑插帧', style: titleStyle),
+                      subtitle: Text(
+                        '${manual == null ? "自动($cat)" : "手动"} · ${interp.label}',
+                        style: subTitleStyle,
+                      ),
+                      onTap: () {
+                        Get.back();
+                        showInterpolationPickerDialog(
+                          context,
+                          plPlayerController,
+                        );
+                      },
+                    );
                   },
-                  descPosType: .subtitle,
-                  descStyle: subTitleStyle,
                 ),
                 if (PlatformUtils.isMobile)
                   if (plPlayerController.videoPlayerController
@@ -776,6 +807,12 @@ class HeaderControlState extends State<HeaderControl>
   }) {
     final hwdec = player.getProperty('hwdec-current');
     final volume = player.getProperty('volume');
+    final interp = player.getProperty('interpolation');
+    final tscale = player.getProperty('tscale');
+    final dispFps = player.getProperty('display-fps');
+    final estDispFps = player.getProperty('estimated-display-fps');
+    final drops = player.getProperty('frame-drop-count');
+    final shaders = player.getProperty('glsl-shaders');
     showDialog(
       context: context,
       builder: (context) {
@@ -850,6 +887,20 @@ class HeaderControlState extends State<HeaderControl>
                       title: const Text('hwdec'),
                       subtitle: Text(hwdec),
                       onTap: () => Utils.copyText('hwdec\n$hwdec'),
+                    ),
+                    ListTile(
+                      dense: true,
+                      title: const Text('Enhance'),
+                      subtitle: Text(
+                        'interp=$interp tscale=$tscale '
+                        'disp=$dispFps estDisp=$estDispFps '
+                        'drops=$drops\nshaders=$shaders',
+                      ),
+                      onTap: () => Utils.copyText(
+                        'Enhance\ninterp=$interp tscale=$tscale '
+                        'disp=$dispFps estDisp=$estDispFps '
+                        'drops=$drops\nshaders=$shaders',
+                      ),
                     ),
                   ],
                 ),

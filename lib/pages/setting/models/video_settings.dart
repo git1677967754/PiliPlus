@@ -4,6 +4,7 @@ import 'package:PiliPlus/models/common/video/base_quality.dart';
 import 'package:PiliPlus/models/common/video/cdn_type.dart';
 import 'package:PiliPlus/models/common/video/video_decode_type.dart';
 import 'package:PiliPlus/pages/setting/models/model.dart';
+import 'package:PiliPlus/pages/setting/widgets/enhance_settings_card.dart';
 import 'package:PiliPlus/pages/setting/widgets/ordered_multi_select_dialog.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
 import 'package:PiliPlus/plugin/pl_player/models/audio_output_type.dart';
@@ -182,6 +183,12 @@ List<SettingsModel> get videoSettings => [
     leading: const Icon(Icons.view_timeline_outlined),
     getSubtitle: () => '当前：${Pref.videoSync}（此项即mpv的--video-sync）',
     onTap: _showVideoSyncDialog,
+  ),
+  CustomModel(
+    title: '原生平滑插帧',
+    subtitle:
+        'interpolation tscale oversample linear catmull_rom mitchell 分区策略与目标帧率',
+    builder: (_) => buildFrameInterpolationSettingsCard(),
   ),
   NormalModel(
     title: '硬解模式',

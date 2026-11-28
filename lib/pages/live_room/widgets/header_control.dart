@@ -10,6 +10,7 @@ import 'package:PiliPlus/pages/setting/models/play_settings.dart'
 import 'package:PiliPlus/pages/video/widgets/header_control.dart';
 import 'package:PiliPlus/plugin/pl_player/controller.dart';
 import 'package:PiliPlus/plugin/pl_player/widgets/common_btn.dart';
+import 'package:PiliPlus/plugin/pl_player/widgets/enhance_menu_helper.dart';
 import 'package:PiliPlus/services/shutdown_timer_service.dart'
     show shutdownTimerService;
 import 'package:PiliPlus/utils/android/android_helper.dart';
@@ -267,6 +268,43 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                     onTap: () => HeaderControlState.showPlayerInfo(
                       context,
                       player: player,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    height: 35,
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        const Icon(
+                          Icons.stay_current_landscape_outlined,
+                          size: 17,
+                        ),
+                        Text(
+                          '超分辨率: ${plPlayerController.superResolutionType.value.label}',
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ],
+                    ),
+                    onTap: () => showSuperResolutionPickerDialog(
+                      context,
+                      plPlayerController,
+                    ),
+                  ),
+                  PopupMenuItem(
+                    height: 35,
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        const Icon(Icons.slow_motion_video_outlined, size: 17),
+                        Text(
+                          '平滑插帧: ${plPlayerController.interpolationType.value.label}',
+                          style: const TextStyle(fontSize: 14),
+                        ),
+                      ],
+                    ),
+                    onTap: () => showInterpolationPickerDialog(
+                      context,
+                      plPlayerController,
                     ),
                   ),
                   if (PlatformUtils.isMobile)
