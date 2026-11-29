@@ -5,6 +5,7 @@ import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/frame_interpolation_type.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/enhance_rule_manager.dart';
+import 'package:PiliPlus/plugin/pl_player/utils/player_enhance_mixin.dart';
 import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
@@ -201,20 +202,15 @@ class _EnhanceSettingsCardState<T extends EnumWithLabel>
 
   Future<void> _pickMaxSourceResolution() async {
     final current = Pref.superResolutionMaxSourceShortEdge;
+    final bounds = PlayerEnhanceMixin.resolveCurrentDisplayBounds();
+    final screenHint = bounds == null
+        ? '自适应屏幕（超出当前显示器物理分辨率时跳过，推荐）'
+        : '自适应屏幕（当前 ${bounds.longEdge}×${bounds.shortEdge}，推荐）';
     final options = <(int, String)>[
-      (
-        1200,
-        PlatformUtils.isMobile
-            ? '跳过 2K / 4K（片源短边 > 1200px，推荐）'
-            : '跳过 2K / 4K（片源短边 > 1200px）',
-      ),
+      (PlayerEnhanceMixin.maxSourceEdgeScreenAdaptive, screenHint),
+      (1200, '跳过 2K / 4K（片源短边 > 1200px）'),
       (1600, '仅跳过 4K（片源短边 > 1600px）'),
-      (
-        0,
-        !PlatformUtils.isMobile
-            ? '不限制（全分辨率开启，桌面端推荐）'
-            : '不限制（全分辨率开启，易发热）',
-      ),
+      (PlayerEnhanceMixin.maxSourceEdgeUnlimited, '不限制（全分辨率开启）'),
     ];
     final res = await showDialog<int>(
       context: context,
@@ -233,7 +229,8 @@ class _EnhanceSettingsCardState<T extends EnumWithLabel>
   }
 
   static String _maxSourceResolutionLabel(int maxEdge) => switch (maxEdge) {
-    <= 0 => '不限制',
+    < 0 => '自适应屏幕',
+    0 => '不限制',
     1200 => '跳过 2K/4K',
     1600 => '仅跳过 4K',
     _ => '> ${maxEdge}px 跳过',
@@ -331,11 +328,19 @@ class _EnhanceSettingsCardState<T extends EnumWithLabel>
               ListTile(
                 dense: true,
                 title: const Text('高分辨率自动跳过'),
-                subtitle: Text(
-                  maxSourceEdge <= 0
-                      ? '当前：不限制（所有分辨率均按规则开启）'
-                      : '当前：${_maxSourceResolutionLabel(maxSourceEdge)}（短边 > ${maxSourceEdge}px 自动关闭，防发热）',
-                ),
+                subtitle: Text(() {
+                  if (maxSourceEdge < 0) {
+                    final bounds =
+                        PlayerEnhanceMixin.resolveCurrentDisplayBounds();
+                    return bounds == null
+                        ? '当前：自适应屏幕（超出当前显示器物理分辨率时跳过）'
+                        : '当前：自适应屏幕（${bounds.longEdge}×${bounds.shortEdge}，超出即跳过）';
+                  }
+                  if (maxSourceEdge == 0) {
+                    return '当前：不限制（所有分辨率均按规则开启）';
+                  }
+                  return '当前：${_maxSourceResolutionLabel(maxSourceEdge)}（短边 > ${maxSourceEdge}px 自动关闭，防发热）';
+                }()),
                 trailing: const Icon(Icons.chevron_right, size: 18),
                 onTap: _pickMaxSourceResolution,
               ),
@@ -413,8 +418,8 @@ Widget buildSuperResolutionSettingsCard() =>
     EnhanceSettingsCard<SuperResolutionType>(
       title: '智能超分辨率',
       subtitle: PlatformUtils.isMobile
-          ? '按分区自动选择超分；移动端效率档单层轻量化并默认跳过 2K/4K 原片防发热'
-          : '开启后按视频/直播分区自动选择超分方案；需开启硬件解码（异常时尝试 auto-copy）',
+          ? '按分区自动选择超分；移动端效率档单层轻量化并默认自适应屏幕跳过高分源'
+          : '按分区自动选择超分；默认自适应屏幕跳过超分辨率片源（可调为固定阈值或不限制）',
       icon: Icons.stay_current_landscape_outlined,
       enableKey: SettingBoxKey.enableSuperResolution,
       zoneMapKey: SettingBoxKey.superResolutionZoneMap,

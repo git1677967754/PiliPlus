@@ -301,26 +301,105 @@ mixin PlayerEnhanceMixin {
     SuperResolutionType.cas => Assets.mpvCasShaders,
   };
 
-  /// 返回视频解码短边像素，未知或无效时返回 null。
-  static int? resolveSourceShortEdge(int? width, int? height) {
+  /// 超分高分辨率自动跳过阈值常量：
+  /// -1 表示自适应当前显示器物理分辨率；0 表示不限制；>0 表示片源短边像素上限。
+  static const int maxSourceEdgeScreenAdaptive = -1;
+  static const int maxSourceEdgeUnlimited = 0;
+  static const int _macroblockAlignmentTolerance = 32;
+
+  /// 返回视频解码 `(shortEdge, longEdge)`，未知或无效时返回 null。
+  static ({int shortEdge, int longEdge})? resolveSourceBounds(
+    int? width,
+    int? height,
+  ) {
     if (width == null || height == null || width <= 0 || height <= 0) {
       return null;
     }
-    return math.min(width, height);
+    return (
+      shortEdge: math.min(width, height),
+      longEdge: math.max(width, height),
+    );
   }
 
-  /// 片源短边大于上限阈值（默认移动端 1200，跳过 2K/4K）时自动跳过超分。
+  /// 返回视频解码短边像素，未知或无效时返回 null。
+  static int? resolveSourceShortEdge(int? width, int? height) =>
+      resolveSourceBounds(width, height)?.shortEdge;
+
+  /// 返回当前屏幕物理分辨率 `(shortEdge, longEdge)`；桌面多屏优先取当前视图所在显示器。
+  static ({int shortEdge, int longEdge})? resolveCurrentDisplayBounds({
+    Iterable<ui.Size>? displaySizes,
+  }) {
+    Iterable<ui.Size> candidates;
+    if (displaySizes != null) {
+      candidates = displaySizes;
+    } else {
+      final dispatcher = ui.PlatformDispatcher.instance;
+      ui.Size? activeSize;
+      if (dispatcher.displays.isNotEmpty) {
+        try {
+          final view = dispatcher.implicitView ??
+              (dispatcher.views.isNotEmpty ? dispatcher.views.first : null);
+          activeSize = view?.display.size;
+        } catch (_) {
+          activeSize = null;
+        }
+      }
+      if (activeSize != null && activeSize.width > 0 && activeSize.height > 0) {
+        candidates = [activeSize];
+      } else {
+        candidates = dispatcher.displays.map((d) => d.size);
+      }
+    }
+
+    var maxArea = 0.0;
+    ({int shortEdge, int longEdge})? best;
+    for (final size in candidates) {
+      final w = size.width;
+      final h = size.height;
+      if (!w.isFinite || !h.isFinite || w <= 0 || h <= 0) continue;
+      final area = w * h;
+      if (area >= maxArea) {
+        maxArea = area;
+        final wi = w.round();
+        final hi = h.round();
+        best = (
+          shortEdge: math.min(wi, hi),
+          longEdge: math.max(wi, hi),
+        );
+      }
+    }
+    return best;
+  }
+
+  /// 片源分辨率超出上限（默认 `-1` 自适应当前显示器物理分辨率）时自动跳过超分。
   static bool shouldSkipSuperResolutionForResolution({
     int? sourceWidth,
     int? sourceHeight,
     int? maxShortEdgeOverride,
+    Iterable<ui.Size>? displaySizes,
   }) {
     final maxEdge =
         maxShortEdgeOverride ?? Pref.superResolutionMaxSourceShortEdge;
-    if (maxEdge <= 0) return false;
-    final shortEdge = resolveSourceShortEdge(sourceWidth, sourceHeight);
-    if (shortEdge == null) return false;
-    return shortEdge > maxEdge;
+    if (maxEdge == maxSourceEdgeUnlimited) {
+      return false;
+    }
+    final srcBounds = resolveSourceBounds(sourceWidth, sourceHeight);
+    if (srcBounds == null) {
+      return false;
+    }
+    if (maxEdge < 0) {
+      final displayBounds = resolveCurrentDisplayBounds(
+        displaySizes: displaySizes,
+      );
+      if (displayBounds == null) {
+        return false;
+      }
+      return srcBounds.shortEdge >
+              displayBounds.shortEdge + _macroblockAlignmentTolerance ||
+          srcBounds.longEdge >
+              displayBounds.longEdge + _macroblockAlignmentTolerance;
+    }
+    return srcBounds.shortEdge > maxEdge;
   }
 
   /// Android (`SurfaceTexture` + `mpv` `context_android.c`) 无硬件 VSync 阻塞与

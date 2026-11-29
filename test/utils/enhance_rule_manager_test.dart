@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'dart:ui' as ui;
+
 import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/frame_interpolation_type.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/enhance_rule_manager.dart';
@@ -249,6 +251,63 @@ void main() {
         sourceWidth: 3840,
         sourceHeight: 2160,
         maxShortEdgeOverride: 0,
+      ),
+      isFalse,
+    );
+    // 自适应屏幕：1.5K 手机 (1280x2800) 放行 1080p，跳过 2K/4K
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 1920,
+        sourceHeight: 1080,
+        maxShortEdgeOverride: PlayerEnhanceMixin.maxSourceEdgeScreenAdaptive,
+        displaySizes: const [ui.Size(1280, 2800)],
+      ),
+      isFalse,
+    );
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 2560,
+        sourceHeight: 1440,
+        maxShortEdgeOverride: PlayerEnhanceMixin.maxSourceEdgeScreenAdaptive,
+        displaySizes: const [ui.Size(1280, 2800)],
+      ),
+      isTrue,
+    );
+    // 自适应屏幕：2K 桌面 (2560x1440) 放行 1080p/2K 与 1088p 对齐视频，跳过 4K
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 1920,
+        sourceHeight: 1088,
+        maxShortEdgeOverride: PlayerEnhanceMixin.maxSourceEdgeScreenAdaptive,
+        displaySizes: const [ui.Size(1920, 1080)],
+      ),
+      isFalse,
+    );
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 2560,
+        sourceHeight: 1440,
+        maxShortEdgeOverride: PlayerEnhanceMixin.maxSourceEdgeScreenAdaptive,
+        displaySizes: const [ui.Size(2560, 1440)],
+      ),
+      isFalse,
+    );
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 3840,
+        sourceHeight: 2160,
+        maxShortEdgeOverride: PlayerEnhanceMixin.maxSourceEdgeScreenAdaptive,
+        displaySizes: const [ui.Size(2560, 1440)],
+      ),
+      isTrue,
+    );
+    // 自适应屏幕：4K 桌面 (3840x2160) 放行 4K
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 3840,
+        sourceHeight: 2160,
+        maxShortEdgeOverride: PlayerEnhanceMixin.maxSourceEdgeScreenAdaptive,
+        displaySizes: const [ui.Size(3840, 2160)],
       ),
       isFalse,
     );
