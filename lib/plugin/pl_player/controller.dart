@@ -762,6 +762,8 @@ class PlPlayerController
         tnameV2: tnameV2,
         liveParentAreaId: liveParentAreaId,
         liveAreaId: liveAreaId,
+        width: width,
+        height: height,
       );
 
       if (showSeekPreview) {
@@ -1085,6 +1087,12 @@ class PlPlayerController
       stream.duration.listen((Duration duration) {
         updateDuration(duration);
         _updateIOSPip();
+      }),
+      stream.videoParams.listen((VideoParams params) {
+        updateEnhanceSourceResolution(
+          params.w ?? params.dw,
+          params.h ?? params.dh,
+        );
       }),
       stream.buffer.listen((Duration buffer) {
         buffered.value = buffer.inSeconds;

@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:PiliPlus/common/assets.dart';
@@ -6,6 +7,7 @@ import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/frame_interpolation_type.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/enhance_rule_manager.dart';
 import 'package:PiliPlus/utils/path_utils.dart';
+import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
 import 'package:get/get.dart';
 import 'package:media_kit/media_kit.dart';
@@ -24,6 +26,8 @@ mixin PlayerEnhanceMixin {
   int? _enhanceLiveParentAreaId;
   int? _enhanceLiveAreaId;
   String? _enhanceMediaKey;
+  int? _enhanceSourceWidth;
+  int? _enhanceSourceHeight;
 
   final Rxn<SuperResolutionType> manualSuperResolution =
       Rxn<SuperResolutionType>();
@@ -38,9 +42,11 @@ mixin PlayerEnhanceMixin {
       SuperResolutionType.disable.obs;
   final Rx<FrameInterpolationType> autoResolvedInterpolation =
       FrameInterpolationType.disable.obs;
+  final RxBool superResolutionSkippedByResolution = false.obs;
   final RxString enhanceCategoryLabel = '全局兜底'.obs;
 
   SuperResolutionType? _lastAppliedSr;
+  bool? _lastAppliedSrMobileMode;
   FrameInterpolationType? _lastAppliedInterp;
   String? _lastAppliedTscale;
   String? _lastAppliedDisplayFps;
@@ -53,18 +59,23 @@ mixin PlayerEnhanceMixin {
     String? tnameV2,
     int? liveParentAreaId,
     int? liveAreaId,
+    int? width,
+    int? height,
   }) {
     final isNewMedia = _enhanceMediaKey != mediaKey;
     _enhanceMediaKey = mediaKey;
     if (isNewMedia) {
       manualSuperResolution.value = null;
       manualInterpolation.value = null;
+      superResolutionSkippedByResolution.value = false;
       _enhanceTid = tid;
       _enhanceTname = tname;
       _enhanceTidV2 = tidV2;
       _enhanceTnameV2 = tnameV2;
       _enhanceLiveParentAreaId = liveParentAreaId;
       _enhanceLiveAreaId = liveAreaId;
+      _enhanceSourceWidth = width;
+      _enhanceSourceHeight = height;
     } else {
       if (tid != null) _enhanceTid = tid;
       if (tname != null) _enhanceTname = tname;
@@ -74,14 +85,31 @@ mixin PlayerEnhanceMixin {
         _enhanceLiveParentAreaId = liveParentAreaId;
       }
       if (liveAreaId != null) _enhanceLiveAreaId = liveAreaId;
+      if (width != null && height != null && width > 0 && height > 0) {
+        _enhanceSourceWidth = width;
+        _enhanceSourceHeight = height;
+      }
     }
   }
 
   void resetAppliedEnhanceCache() {
     _lastAppliedSr = null;
+    _lastAppliedSrMobileMode = null;
     _lastAppliedInterp = null;
     _lastAppliedTscale = null;
     _lastAppliedDisplayFps = null;
+  }
+
+  Future<void> updateEnhanceSourceResolution(int? width, int? height) async {
+    if (width == null || height == null || width <= 0 || height <= 0) {
+      return;
+    }
+    if (width == _enhanceSourceWidth && height == _enhanceSourceHeight) {
+      return;
+    }
+    _enhanceSourceWidth = width;
+    _enhanceSourceHeight = height;
+    await applyEnhanceConfig();
   }
 
   Future<void> updateEnhanceMetadata({
@@ -126,6 +154,7 @@ mixin PlayerEnhanceMixin {
   Future<void> setShader([SuperResolutionType? type, NativePlayer? pp]) async {
     if (type != null) {
       manualSuperResolution.value = type;
+      superResolutionSkippedByResolution.value = false;
       superResolutionType.value = type;
       await _applyShaderToPlayer(type, pp ?? videoPlayerController);
       return;
@@ -178,7 +207,18 @@ mixin PlayerEnhanceMixin {
         ? resolved.interpolation
         : FrameInterpolationType.disable;
 
-    final effectiveSr = manualSuperResolution.value ?? resolved.superResolution;
+    final skippedByRes =
+        manualSuperResolution.value == null &&
+        resolved.superResolution != SuperResolutionType.disable &&
+        shouldSkipSuperResolutionForResolution(
+          sourceWidth: _enhanceSourceWidth,
+          sourceHeight: _enhanceSourceHeight,
+        );
+    superResolutionSkippedByResolution.value = skippedByRes;
+
+    final effectiveSr =
+        manualSuperResolution.value ??
+        (skippedByRes ? SuperResolutionType.disable : resolved.superResolution);
     final effectiveInterp = interpSupported
         ? (manualInterpolation.value ?? resolved.interpolation)
         : FrameInterpolationType.disable;
@@ -190,7 +230,11 @@ mixin PlayerEnhanceMixin {
     if (pp == null) return;
 
     // 先加载 GLSL 着色器管线，再下发插帧参数，避免渲染上下文多次重建。
-    if (force || forceShader || effectiveSr != _lastAppliedSr) {
+    if (force ||
+        forceShader ||
+        effectiveSr != _lastAppliedSr ||
+        (effectiveSr == SuperResolutionType.efficiency &&
+            PlatformUtils.isMobile != _lastAppliedSrMobileMode)) {
       await _applyShaderToPlayer(effectiveSr, pp);
     }
 
@@ -222,50 +266,61 @@ mixin PlayerEnhanceMixin {
   ) async {
     if (pp == null) return;
     _lastAppliedSr = type;
-    switch (type) {
-      case SuperResolutionType.disable:
-        await pp.command(const ['change-list', 'glsl-shaders', 'clr', '']);
-      case SuperResolutionType.efficiency:
-        await pp.command([
-          'change-list',
-          'glsl-shaders',
-          'set',
-          PathUtils.buildShadersAbsolutePath(
-            await copyShadersToExternalDirectory,
-            Assets.mpvAnime4KShadersLite,
-          ),
-        ]);
-      case SuperResolutionType.quality:
-        await pp.command([
-          'change-list',
-          'glsl-shaders',
-          'set',
-          PathUtils.buildShadersAbsolutePath(
-            await copyShadersToExternalDirectory,
-            Assets.mpvAnime4KShaders,
-          ),
-        ]);
-      case SuperResolutionType.fsrcnnx:
-        await pp.command([
-          'change-list',
-          'glsl-shaders',
-          'set',
-          PathUtils.buildShadersAbsolutePath(
-            await copyShadersToExternalDirectory,
-            Assets.mpvFsrcnnxShaders,
-          ),
-        ]);
-      case SuperResolutionType.cas:
-        await pp.command([
-          'change-list',
-          'glsl-shaders',
-          'set',
-          PathUtils.buildShadersAbsolutePath(
-            await copyShadersToExternalDirectory,
-            Assets.mpvCasShaders,
-          ),
-        ]);
+    _lastAppliedSrMobileMode = PlatformUtils.isMobile;
+    final shaders = shaderAssetsForType(type);
+    if (shaders == null) {
+      await pp.command(const ['change-list', 'glsl-shaders', 'clr', '']);
+      return;
     }
+    await pp.command([
+      'change-list',
+      'glsl-shaders',
+      'set',
+      PathUtils.buildShadersAbsolutePath(
+        await copyShadersToExternalDirectory,
+        shaders,
+      ),
+    ]);
+  }
+
+  static List<String> anime4kLiteShaders({bool? isMobileOverride}) =>
+      (isMobileOverride ?? PlatformUtils.isMobile)
+          ? Assets.mpvAnime4KShadersMobileLite
+          : Assets.mpvAnime4KShadersLite;
+
+  static List<String>? shaderAssetsForType(
+    SuperResolutionType type, {
+    bool? isMobileOverride,
+  }) => switch (type) {
+    SuperResolutionType.disable => null,
+    SuperResolutionType.efficiency => anime4kLiteShaders(
+      isMobileOverride: isMobileOverride,
+    ),
+    SuperResolutionType.quality => Assets.mpvAnime4KShaders,
+    SuperResolutionType.fsrcnnx => Assets.mpvFsrcnnxShaders,
+    SuperResolutionType.cas => Assets.mpvCasShaders,
+  };
+
+  /// 返回视频解码短边像素，未知或无效时返回 null。
+  static int? resolveSourceShortEdge(int? width, int? height) {
+    if (width == null || height == null || width <= 0 || height <= 0) {
+      return null;
+    }
+    return math.min(width, height);
+  }
+
+  /// 片源短边大于上限阈值（默认移动端 1200，跳过 2K/4K）时自动跳过超分。
+  static bool shouldSkipSuperResolutionForResolution({
+    int? sourceWidth,
+    int? sourceHeight,
+    int? maxShortEdgeOverride,
+  }) {
+    final maxEdge =
+        maxShortEdgeOverride ?? Pref.superResolutionMaxSourceShortEdge;
+    if (maxEdge <= 0) return false;
+    final shortEdge = resolveSourceShortEdge(sourceWidth, sourceHeight);
+    if (shortEdge == null) return false;
+    return shortEdge > maxEdge;
   }
 
   /// Android (`SurfaceTexture` + `mpv` `context_android.c`) 无硬件 VSync 阻塞与

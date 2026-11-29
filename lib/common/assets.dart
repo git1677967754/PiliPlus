@@ -56,6 +56,17 @@ abstract final class Assets {
     'Anime4K_Upscale_CNN_x2_S.glsl',
   ];
 
+  /// 移动端轻量效率预设：移除叠加的第二层 Restore_CNN_S，
+  /// 保留单层 Restore_CNN_M + Upscale_CNN_x2，降低移动端发热与 GPU 功耗。
+  static const mpvAnime4KShadersMobileLite = [
+    'Anime4K_Clamp_Highlights.glsl',
+    'Anime4K_Restore_CNN_M.glsl',
+    'Anime4K_Upscale_CNN_x2_M.glsl',
+    'Anime4K_AutoDownscalePre_x2.glsl',
+    'Anime4K_AutoDownscalePre_x4.glsl',
+    'Anime4K_Upscale_CNN_x2_S.glsl',
+  ];
+
   static const List<String> mpvFsrcnnxShaders = [
     'FSRCNNX_x2_8-0-4-1.glsl',
   ];
@@ -67,6 +78,7 @@ abstract final class Assets {
   static Iterable<String> get allMpvShaders => {
     ...mpvAnime4KShaders,
     ...mpvAnime4KShadersLite,
+    ...mpvAnime4KShadersMobileLite,
     ...mpvFsrcnnxShaders,
     ...mpvCasShaders,
   };

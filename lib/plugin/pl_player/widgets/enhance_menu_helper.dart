@@ -14,8 +14,12 @@ Future<void> showSuperResolutionPickerDialog(
 ) async {
   final manual = controller.manualSuperResolution.value;
   final autoVal = controller.autoResolvedSuperResolution.value;
+  final skipped = controller.superResolutionSkippedByResolution.value;
   final category = controller.enhanceCategoryLabel.value;
   final current = manual?.index ?? kEnhanceAutoValue;
+  final autoLabel = skipped
+      ? '自动（高分已跳过，原：${autoVal.label}）'
+      : '自动（${autoVal.label}）';
 
   final res = await showDialog<int>(
     context: context,
@@ -23,7 +27,7 @@ Future<void> showSuperResolutionPickerDialog(
       title: '超分辨率（$category）',
       value: current,
       values: [
-        (kEnhanceAutoValue, '自动（${autoVal.label}）'),
+        (kEnhanceAutoValue, autoLabel),
         for (final item in SuperResolutionType.values) (item.index, item.label),
       ],
     ),
@@ -75,13 +79,17 @@ List<PopupMenuEntry<int>> buildSuperResolutionPopupItems(
   EdgeInsets? padding,
 }) {
   final autoVal = controller.autoResolvedSuperResolution.value;
+  final skipped = controller.superResolutionSkippedByResolution.value;
   return [
     PopupMenuItem<int>(
       height: 35,
       padding: padding,
       value: kEnhanceAutoValue,
       onTap: controller.resetSuperResolutionToAuto,
-      child: Text('自动 (${autoVal.label})', style: textStyle),
+      child: Text(
+        skipped ? '自动 (高分跳过，原:${autoVal.label})' : '自动 (${autoVal.label})',
+        style: textStyle,
+      ),
     ),
     for (final item in SuperResolutionType.values)
       PopupMenuItem<int>(

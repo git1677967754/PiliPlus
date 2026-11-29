@@ -5,6 +5,7 @@ import 'package:PiliPlus/models/common/super_resolution_type.dart';
 import 'package:PiliPlus/models/common/video/frame_interpolation_type.dart';
 import 'package:PiliPlus/pages/setting/widgets/select_dialog.dart';
 import 'package:PiliPlus/plugin/pl_player/utils/enhance_rule_manager.dart';
+import 'package:PiliPlus/utils/platform_utils.dart';
 import 'package:PiliPlus/utils/storage.dart';
 import 'package:PiliPlus/utils/storage_key.dart';
 import 'package:PiliPlus/utils/storage_pref.dart';
@@ -28,6 +29,7 @@ class EnhanceSettingsCard<T extends EnumWithLabel> extends StatefulWidget {
     required this.defaultFallback,
     required this.categoryDefaultSelector,
     this.showTargetFps = false,
+    this.showMaxSourceResolution = false,
   });
 
   final String title;
@@ -43,6 +45,7 @@ class EnhanceSettingsCard<T extends EnumWithLabel> extends StatefulWidget {
   final T defaultFallback;
   final T Function(EnhanceRuleCategory category) categoryDefaultSelector;
   final bool showTargetFps;
+  final bool showMaxSourceResolution;
 
   @override
   State<EnhanceSettingsCard<T>> createState() => _EnhanceSettingsCardState<T>();
@@ -196,11 +199,56 @@ class _EnhanceSettingsCardState<T extends EnumWithLabel>
     if (mounted) setState(() {});
   }
 
+  Future<void> _pickMaxSourceResolution() async {
+    final current = Pref.superResolutionMaxSourceShortEdge;
+    final options = <(int, String)>[
+      (
+        1200,
+        PlatformUtils.isMobile
+            ? '跳过 2K / 4K（片源短边 > 1200px，推荐）'
+            : '跳过 2K / 4K（片源短边 > 1200px）',
+      ),
+      (1600, '仅跳过 4K（片源短边 > 1600px）'),
+      (
+        0,
+        !PlatformUtils.isMobile
+            ? '不限制（全分辨率开启，桌面端推荐）'
+            : '不限制（全分辨率开启，易发热）',
+      ),
+    ];
+    final res = await showDialog<int>(
+      context: context,
+      builder: (context) => SelectDialog<int>(
+        title: '高分辨率自动跳过超分',
+        value: current,
+        values: options,
+      ),
+    );
+    if (res == null) return;
+    await GStorage.setting.put(
+      SettingBoxKey.superResolutionMaxSourceShortEdge,
+      res,
+    );
+    if (mounted) setState(() {});
+  }
+
+  static String _maxSourceResolutionLabel(int maxEdge) => switch (maxEdge) {
+    <= 0 => '不限制',
+    1200 => '跳过 2K/4K',
+    1600 => '仅跳过 4K',
+    _ => '> ${maxEdge}px 跳过',
+  };
+
   Future<void> _resetDefaults() async {
     await GStorage.setting.delete(widget.zoneMapKey);
     await GStorage.setting.delete(widget.fallbackKey);
     if (widget.showTargetFps) {
       await GStorage.setting.delete(SettingBoxKey.interpolationTargetFps);
+    }
+    if (widget.showMaxSourceResolution) {
+      await GStorage.setting.delete(
+        SettingBoxKey.superResolutionMaxSourceShortEdge,
+      );
     }
     SmartDialog.showToast('已恢复默认分区与兜底配置');
     if (mounted) setState(() {});
@@ -230,6 +278,9 @@ class _EnhanceSettingsCardState<T extends EnumWithLabel>
     final fallback = widget.readFallback();
     final categories = _ruleManager.categories;
     final targetFps = widget.showTargetFps ? Pref.interpolationTargetFps : 0.0;
+    final maxSourceEdge = widget.showMaxSourceResolution
+        ? Pref.superResolutionMaxSourceShortEdge
+        : 0;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -268,12 +319,26 @@ class _EnhanceSettingsCardState<T extends EnumWithLabel>
             ),
           ),
           subtitle: Text(
-            '兜底：${fallback.label}${widget.showTargetFps ? ' · 目标帧率：${targetFps <= 0 ? "自动" : "${_formatFps(targetFps)} fps"}' : ''}',
+            '兜底：${fallback.label}'
+            '${widget.showMaxSourceResolution ? ' · 高分策略：${_maxSourceResolutionLabel(maxSourceEdge)}' : ''}'
+            '${widget.showTargetFps ? ' · 目标帧率：${targetFps <= 0 ? "自动" : "${_formatFps(targetFps)} fps"}' : ''}',
             style: theme.textTheme.labelSmall?.copyWith(
               color: theme.colorScheme.outline,
             ),
           ),
           children: [
+            if (widget.showMaxSourceResolution)
+              ListTile(
+                dense: true,
+                title: const Text('高分辨率自动跳过'),
+                subtitle: Text(
+                  maxSourceEdge <= 0
+                      ? '当前：不限制（所有分辨率均按规则开启）'
+                      : '当前：${_maxSourceResolutionLabel(maxSourceEdge)}（短边 > ${maxSourceEdge}px 自动关闭，防发热）',
+                ),
+                trailing: const Icon(Icons.chevron_right, size: 18),
+                onTap: _pickMaxSourceResolution,
+              ),
             if (widget.showTargetFps)
               ListTile(
                 dense: true,
@@ -347,7 +412,9 @@ class _EnhanceSettingsCardState<T extends EnumWithLabel>
 Widget buildSuperResolutionSettingsCard() =>
     EnhanceSettingsCard<SuperResolutionType>(
       title: '智能超分辨率',
-      subtitle: '开启后按视频/直播分区自动选择超分方案；需开启硬件解码（异常时尝试 auto-copy）',
+      subtitle: PlatformUtils.isMobile
+          ? '按分区自动选择超分；移动端效率档单层轻量化并默认跳过 2K/4K 原片防发热'
+          : '开启后按视频/直播分区自动选择超分方案；需开启硬件解码（异常时尝试 auto-copy）',
       icon: Icons.stay_current_landscape_outlined,
       enableKey: SettingBoxKey.enableSuperResolution,
       zoneMapKey: SettingBoxKey.superResolutionZoneMap,
@@ -358,6 +425,7 @@ Widget buildSuperResolutionSettingsCard() =>
       readFallback: () => Pref.superResolutionFallback,
       defaultFallback: SuperResolutionType.disable,
       categoryDefaultSelector: (c) => c.defaultSuperResolution,
+      showMaxSourceResolution: true,
     );
 
 Widget buildFrameInterpolationSettingsCard() =>

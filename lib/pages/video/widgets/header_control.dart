@@ -469,6 +469,8 @@ class HeaderControlState extends State<HeaderControl>
                     final sr = plPlayerController.superResolutionType.value;
                     final manual =
                         plPlayerController.manualSuperResolution.value;
+                    final skipped =
+                        plPlayerController.superResolutionSkippedByResolution.value;
                     final cat = plPlayerController.enhanceCategoryLabel.value;
                     return ListTile(
                       dense: true,
@@ -478,7 +480,11 @@ class HeaderControlState extends State<HeaderControl>
                       ),
                       title: const Text('超分辨率', style: titleStyle),
                       subtitle: Text(
-                        '${manual == null ? "自动($cat)" : "手动"} · ${sr.label}',
+                        manual != null
+                            ? '手动 · ${sr.label}'
+                            : skipped
+                            ? '自动跳过($cat · 高分辨率片源)'
+                            : '自动($cat) · ${sr.label}',
                         style: subTitleStyle,
                       ),
                       onTap: () {

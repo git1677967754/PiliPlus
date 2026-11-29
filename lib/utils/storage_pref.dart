@@ -1148,6 +1148,12 @@ abstract final class Pref {
         SuperResolutionType.tryFromName,
       );
 
+  /// 超分高分辨率自动跳过阈值（片源短边像素）：0 不限制；移动端默认 1200（跳过 2K/4K）。
+  static int get superResolutionMaxSourceShortEdge =>
+      (_setting.get(SettingBoxKey.superResolutionMaxSourceShortEdge) as num?)
+          ?.toInt() ??
+      (PlatformUtils.isMobile ? 1200 : 0);
+
   static bool get enableFrameInterpolation => _setting.get(
     SettingBoxKey.enableFrameInterpolation,
     defaultValue: false,

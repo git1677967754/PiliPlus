@@ -262,6 +262,7 @@ abstract final class SettingBoxKey {
       enableSuperResolution = 'enableSuperResolution',
       superResolutionZoneMap = 'superResolutionZoneMap',
       superResolutionFallback = 'superResolutionFallback',
+      superResolutionMaxSourceShortEdge = 'superResolutionMaxSourceShortEdge',
       enableFrameInterpolation = 'enableFrameInterpolation',
       frameInterpolationZoneMap = 'frameInterpolationZoneMap',
       frameInterpolationFallback = 'frameInterpolationFallback',

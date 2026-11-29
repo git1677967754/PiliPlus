@@ -280,7 +280,15 @@ class _LiveHeaderControlState extends State<LiveHeaderControl>
                           size: 17,
                         ),
                         Text(
-                          '超分辨率: ${plPlayerController.superResolutionType.value.label}',
+                          plPlayerController
+                                      .manualSuperResolution
+                                      .value ==
+                                  null &&
+                              plPlayerController
+                                  .superResolutionSkippedByResolution
+                                  .value
+                              ? '超分辨率: 高分自动跳过'
+                              : '超分辨率: ${plPlayerController.superResolutionType.value.label}',
                           style: const TextStyle(fontSize: 14),
                         ),
                       ],

@@ -217,5 +217,50 @@ void main() {
       PlayerEnhanceMixin.supportsFrameInterpolation(isAndroidOverride: true),
       isFalse,
     );
+    expect(PlayerEnhanceMixin.resolveSourceShortEdge(3840, 2160), 2160);
+    expect(PlayerEnhanceMixin.resolveSourceShortEdge(1080, 1920), 1080);
+    expect(PlayerEnhanceMixin.resolveSourceShortEdge(0, 1080), isNull);
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 1920,
+        sourceHeight: 1080,
+        maxShortEdgeOverride: 1200,
+      ),
+      isFalse,
+    );
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 2560,
+        sourceHeight: 1440,
+        maxShortEdgeOverride: 1200,
+      ),
+      isTrue,
+    );
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 3840,
+        sourceHeight: 2160,
+        maxShortEdgeOverride: 1600,
+      ),
+      isTrue,
+    );
+    expect(
+      PlayerEnhanceMixin.shouldSkipSuperResolutionForResolution(
+        sourceWidth: 3840,
+        sourceHeight: 2160,
+        maxShortEdgeOverride: 0,
+      ),
+      isFalse,
+    );
+    expect(
+      PlayerEnhanceMixin.anime4kLiteShaders(isMobileOverride: true)
+          .contains('Anime4K_Restore_CNN_S.glsl'),
+      isFalse,
+    );
+    expect(
+      PlayerEnhanceMixin.anime4kLiteShaders(isMobileOverride: false)
+          .contains('Anime4K_Restore_CNN_S.glsl'),
+      isTrue,
+    );
   });
 }
